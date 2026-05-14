@@ -1,15 +1,53 @@
-# v0 sandbox internal files
+# ── Next.js build output ──────────────────────────────────────────────────────
+.next/
+out/
+
+# ── Dependencies ──────────────────────────────────────────────────────────────
+node_modules/
+saferoute-backend/node_modules/
+.pnpm-store/
+
+# ── Environment variables (NEVER commit real secrets) ─────────────────────────
+.env
+.env.local
+.env.development
+.env.development.local
+.env.test.local
+.env.production
+.env.production.local
+saferoute-backend/.env
+
+# ── Firebase service account (SENSITIVE) ──────────────────────────────────────
+*serviceAccount*.json
+firebase-adminsdk*.json
+
+# ── OS & editor junk ──────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+*.suo
+*.user
+.idea/
+.vscode/settings.json
+
+# ── Vercel ────────────────────────────────────────────────────────────────────
+.vercel/
+
+# ── v0 sandbox internals ──────────────────────────────────────────────────────
 __v0_runtime_loader.js
 __v0_devtools.tsx
 __v0_jsx-dev-runtime.ts
 .snowflake/
 .v0-trash/
-.vercel/
 
-# Environment variables
-.env*.local
+# ── TypeScript build info ─────────────────────────────────────────────────────
+tsconfig.tsbuildinfo
 
-# Common ignores
-node_modules
-.next/
-.DS_Store
+# ── Logs ──────────────────────────────────────────────────────────────────────
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# ── Misc ──────────────────────────────────────────────────────────────────────
+.cache/
+uploads/
