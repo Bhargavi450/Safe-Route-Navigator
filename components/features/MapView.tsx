@@ -42,22 +42,41 @@ async function geocode(query: string): Promise<{ lat: number; lng: number } | nu
 // ── Overpass API for nearest amenity ─────────────────────────────────────────
 async function fetchNearest(query: string, srcCoord: { lat: number; lng: number } | null): Promise<{ lat: number; lng: number } | null> {
   if (!srcCoord) return null;
-  const amenity = query.includes('police') ? 'police' : 'hospital';
-  const overpassQuery = `
-    [out:json];
-    (
-      node["amenity"="${amenity}"](around:8000, ${srcCoord.lat}, ${srcCoord.lng});
-      way["amenity"="${amenity}"](around:8000, ${srcCoord.lat}, ${srcCoord.lng});
-      relation["amenity"="${amenity}"](around:8000, ${srcCoord.lat}, ${srcCoord.lng});
-    );
-    out center;
-  `;
+  const isPolice = query.includes('police');
+  
+  const overpassQuery = isPolice
+    ? `[out:json][timeout:10];
+(
+  node["amenity"="police"](around:15000, ${srcCoord.lat}, ${srcCoord.lng});
+  way["amenity"="police"](around:15000, ${srcCoord.lat}, ${srcCoord.lng});
+  relation["amenity"="police"](around:15000, ${srcCoord.lat}, ${srcCoord.lng});
+);
+out center;`
+    : `[out:json][timeout:10];
+(
+  node["amenity"="hospital"](around:15000, ${srcCoord.lat}, ${srcCoord.lng});
+  way["amenity"="hospital"](around:15000, ${srcCoord.lat}, ${srcCoord.lng});
+  relation["amenity"="hospital"](around:15000, ${srcCoord.lat}, ${srcCoord.lng});
+  node["amenity"="clinic"](around:15000, ${srcCoord.lat}, ${srcCoord.lng});
+  way["amenity"="clinic"](around:15000, ${srcCoord.lat}, ${srcCoord.lng});
+  relation["amenity"="clinic"](around:15000, ${srcCoord.lat}, ${srcCoord.lng});
+);
+out center;`;
+
   try {
     const res = await fetch('https://overpass-api.de/api/interpreter', {
       method: 'POST',
-      body: overpassQuery
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: `data=${encodeURIComponent(overpassQuery)}`
     });
-    const data = await res.json();
+    
+    const text = await res.text();
+    if (!text.trim().startsWith('{')) {
+      console.warn("Overpass API returned non-JSON response:", text.substring(0, 200));
+      return null;
+    }
+
+    const data = JSON.parse(text);
     if (data?.elements?.length > 0) {
       let closest: { lat: number; lng: number; name?: string } | null = null;
       let minDst = Infinity;
@@ -68,14 +87,15 @@ async function fetchNearest(query: string, srcCoord: { lat: number; lng: number 
           const d = distanceBetween([srcCoord.lat, srcCoord.lng], [lat, lon]);
           if (d < minDst) {
             minDst = d;
-            closest = { lat, lng: lon, name: el.tags?.name };
+            closest = { lat, lng: lon, name: el.tags?.name || (isPolice ? 'Police Station' : 'Hospital') };
           }
         }
       }
       return closest;
     }
     return null;
-  } catch {
+  } catch (e) {
+    console.error("Overpass API error:", e);
     return null;
   }
 }

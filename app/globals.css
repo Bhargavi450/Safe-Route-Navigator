@@ -126,14 +126,19 @@
   * {
     @apply border-border outline-ring/50;
     box-sizing: border-box;
+    /* Prevent text size inflation on rotation */
+    -webkit-text-size-adjust: 100%;
   }
 
   html {
-    /* Smooth, hardware-accelerated scrolling everywhere */
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+    /* Prevent pull-to-refresh & overscroll glow on mobile */
+    overscroll-behavior: none;
+    /* Fill entire viewport on mobile browsers (removes address bar gap) */
+    height: 100%;
   }
 
   body {
@@ -141,23 +146,56 @@
     font-family: 'Inter', system-ui, sans-serif;
     font-feature-settings: 'cv11', 'ss01';
     font-variation-settings: 'opsz' 32;
-    /* smooth all CSS transitions globally */
     transition: background-color 0.3s ease, color 0.3s ease;
+    /* Momentum scroll on iOS */
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: none;
+    min-height: 100%;
+    min-height: 100dvh;
+  }
+
+  /* Minimum 44px touch targets for all interactive elements */
+  button, a {
+    min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Allow inline anchors to be naturally sized */
+  a.inline-link {
+    min-height: unset;
+    min-width: unset;
+    display: inline;
   }
 
   /* Smooth all interactive element transitions */
   button, a, input, select, textarea {
-    transition: 
-      background-color 0.15s ease,
-      border-color 0.15s ease,
-      color 0.15s ease,
-      box-shadow 0.15s ease,
-      opacity 0.15s ease,
-      transform 0.15s ease;
+    transition:
+      background-color 0.18s cubic-bezier(0.4,0,0.2,1),
+      border-color 0.18s cubic-bezier(0.4,0,0.2,1),
+      color 0.18s cubic-bezier(0.4,0,0.2,1),
+      box-shadow 0.18s cubic-bezier(0.4,0,0.2,1),
+      opacity 0.18s cubic-bezier(0.4,0,0.2,1),
+      transform 0.18s cubic-bezier(0.4,0,0.2,1);
   }
 
   button:active, a:active {
-    transform: scale(0.98);
+    transform: scale(0.97);
+  }
+
+  /* Prevent tap highlight flash on mobile */
+  button, a {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  /* Inputs should not be min-height constrained */
+  input, select, textarea {
+    min-height: unset;
+    min-width: unset;
+    display: block;
   }
 }
 
@@ -166,25 +204,27 @@
   .sr-card {
     @apply bg-card border border-border rounded-2xl shadow-sm;
     backdrop-filter: blur(8px);
-    transition: box-shadow 0.2s ease, transform 0.2s ease;
+    transition: box-shadow 0.25s cubic-bezier(0.4,0,0.2,1), transform 0.25s cubic-bezier(0.4,0,0.2,1);
   }
-  .sr-card:hover {
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+  @media (hover: hover) {
+    .sr-card:hover {
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+    }
   }
 
   /* Glass card variant */
   .glass-card {
-    background: rgba(255, 255, 255, 0.7);
-    border: 1px solid rgba(255, 255, 255, 0.5);
+    background: rgba(255, 255, 255, 0.75);
+    border: 1px solid rgba(255, 255, 255, 0.55);
     border-radius: 1rem;
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.7);
   }
   .dark .glass-card {
-    background: rgba(24, 24, 27, 0.8);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    background: rgba(24, 24, 27, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
   }
 
   .floating-card {
@@ -192,9 +232,23 @@
     backdrop-filter: blur(12px);
   }
 
+  /* ===== Glass card ===== */
+  .glass-card {
+    @apply bg-card border border-border rounded-2xl shadow-sm;
+  }
+
   /* ===== Page container ===== */
+  /* Responsive: full-width on phones with safe gutters, max-width on tablets+ */
   .page-container {
-    @apply max-w-2xl mx-auto px-4 py-6;
+    @apply max-w-2xl mx-auto;
+    padding: 1.25rem 1rem 2rem;
+    /* Account for bottom nav on mobile (80px) + safe area */
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  }
+  @media (min-width: 768px) {
+    .page-container {
+      padding: 1.5rem 1.5rem 2rem;
+    }
   }
 
   /* ===== Section header ===== */
@@ -206,30 +260,14 @@
   .safety-badge {
     @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold;
   }
-  .safety-badge-safe {
-    @apply bg-emerald-100 text-emerald-700;
-  }
-  .dark .safety-badge-safe {
-    @apply bg-emerald-900/30 text-emerald-400;
-  }
-  .safety-badge-caution {
-    @apply bg-amber-100 text-amber-700;
-  }
-  .dark .safety-badge-caution {
-    @apply bg-amber-900/30 text-amber-400;
-  }
-  .safety-badge-danger {
-    @apply bg-red-100 text-red-700;
-  }
-  .dark .safety-badge-danger {
-    @apply bg-red-900/30 text-red-400;
-  }
+  .safety-badge-safe   { @apply bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400; }
+  .safety-badge-caution{ @apply bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400; }
+  .safety-badge-danger { @apply bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400; }
 
   /* ===== SOS Glow ===== */
   .sos-glow {
     animation: sosPulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
   }
-
   .screen-flash {
     animation: flashScreen 0.5s ease-in-out;
   }
@@ -237,11 +275,13 @@
   /* ===== Feature Card ===== */
   .feature-card {
     @apply bg-card border border-border rounded-2xl p-5 shadow-sm;
-    transition: box-shadow 0.2s ease, transform 0.2s ease;
+    transition: box-shadow 0.25s cubic-bezier(0.4,0,0.2,1), transform 0.25s cubic-bezier(0.4,0,0.2,1);
   }
-  .feature-card:hover {
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.1);
-    transform: translateY(-2px);
+  @media (hover: hover) {
+    .feature-card:hover {
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.12);
+      transform: translateY(-3px);
+    }
   }
 
   /* ===== Stat number ===== */
@@ -269,36 +309,37 @@
   }
 
   /* ===== Auth gradients ===== */
-  .auth-gradient-dark {
-    background: linear-gradient(135deg, #0D1B2A 0%, #1a2a3a 50%, #0a0a0a 100%);
-  }
-  .auth-gradient-light {
-    background: linear-gradient(135deg, #eef1f7 0%, #f5f7fa 50%, #e8edf5 100%);
-  }
+  .auth-gradient-dark  { background: linear-gradient(135deg, #0D1B2A 0%, #1a2a3a 50%, #0a0a0a 100%); }
+  .auth-gradient-light { background: linear-gradient(135deg, #eef1f7 0%, #f5f7fa 50%, #e8edf5 100%); }
 
   /* ===== Quick action btn ===== */
   .quick-action-btn {
-    @apply flex flex-col items-center gap-2 p-3 rounded-xl bg-card border border-border hover:bg-secondary cursor-pointer;
-    transition: background-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+    @apply flex flex-col items-center gap-2 p-3 rounded-xl bg-card border border-border cursor-pointer;
+    transition: background-color 0.18s cubic-bezier(0.4,0,0.2,1), transform 0.18s cubic-bezier(0.4,0,0.2,1), box-shadow 0.18s cubic-bezier(0.4,0,0.2,1);
   }
-  .quick-action-btn:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  @media (hover: hover) {
+    .quick-action-btn:hover {
+      @apply bg-secondary;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+    }
   }
-  .quick-action-btn:active {
-    transform: scale(0.97);
-  }
+  .quick-action-btn:active { transform: scale(0.96); }
 
   /* ===== Severity indicator pill ===== */
-  .severity-high { @apply bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400; }
+  .severity-high   { @apply bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400; }
   .severity-medium { @apply bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400; }
-  .severity-low { @apply bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400; }
+  .severity-low    { @apply bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400; }
 
   /* ===== Input focus ring ===== */
   .sr-input {
     @apply w-full px-4 py-3 rounded-xl border border-border bg-secondary/50 text-foreground placeholder:text-muted-foreground;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
     outline: none;
+    font-size: 16px; /* Prevent iOS auto-zoom on focus */
+    min-height: unset;
+    min-width: unset;
+    display: block;
   }
   .sr-input:focus {
     border-color: var(--accent);
@@ -306,6 +347,18 @@
   }
   .dark .sr-input:focus {
     box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+  }
+
+  /* ===== Bottom nav safe area ===== */
+  .bottom-nav-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  /* ===== Scrollable containers ===== */
+  .scroll-smooth-touch {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    scroll-behavior: smooth;
   }
 }
 
@@ -341,12 +394,28 @@
   to   { opacity: 1; transform: scale(1); }
 }
 
-.fade-in-up   { animation: fadeInUp   0.35s ease-out both; }
-.slide-in-left { animation: slideInLeft 0.3s ease-out both; }
-.scale-in      { animation: scaleIn     0.25s ease-out both; }
+@keyframes slideInUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.fade-in-up    { animation: fadeInUp    0.35s cubic-bezier(0.22,1,0.36,1) both; }
+.slide-in-left { animation: slideInLeft 0.32s cubic-bezier(0.22,1,0.36,1) both; }
+.scale-in      { animation: scaleIn     0.28s cubic-bezier(0.22,1,0.36,1) both; }
+.slide-in-up   { animation: slideInUp   0.32s cubic-bezier(0.22,1,0.36,1) both; }
 
 /* Stagger helpers */
 .delay-75  { animation-delay: 75ms; }
 .delay-150 { animation-delay: 150ms; }
 .delay-225 { animation-delay: 225ms; }
 .delay-300 { animation-delay: 300ms; }
+.delay-375 { animation-delay: 375ms; }
+
+/* Respect reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

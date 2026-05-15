@@ -4,8 +4,8 @@ import { Heart, Shield, MapPin, AlertCircle } from 'lucide-react';
 
 export default function AboutPage() {
   return (
-    <div className="min-h-screen bg-background p-4">
-      <div className="max-w-3xl mx-auto space-y-8">
+    <div className="bg-background">
+      <div className="page-container space-y-6">
         {/* Header */}
         <div className="text-center mb-12">
           <div className="inline-block bg-accent/10 border border-accent rounded-full p-4 mb-4">

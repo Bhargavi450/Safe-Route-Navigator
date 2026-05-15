@@ -3,6 +3,8 @@
 import { useState, useEffect } from 'react';
 import { useGeolocation } from '@/hooks/useGeolocation';
 import { useLocation } from '@/context/LocationContext';
+import { useAuth } from '@/context/AuthContext';
+import { auth } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
 import {
   AlertCircle,
@@ -17,6 +19,19 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
+
+// Get Firebase ID token for authenticated API calls
+async function getFirebaseToken(): Promise<string | null> {
+  try {
+    const currentUser = auth.currentUser;
+    if (!currentUser) return null;
+    return await currentUser.getIdToken();
+  } catch {
+    return null;
+  }
+}
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
 
 const STORAGE_KEY = 'saferoute_my_reports';
 
@@ -102,25 +117,52 @@ export default function ReportPage() {
         return;
       }
 
-      const id = `report_${Date.now()}`;
+      // ── 1. Save to MySQL via backend API ─────────────────────────────
+      let backendId: string | null = null;
+      try {
+        const token = await getFirebaseToken();
+        if (token) {
+          const formPayload = new FormData();
+          formPayload.append('latitude',    String(latitude));
+          formPayload.append('longitude',   String(longitude));
+          formPayload.append('description', `${finalReason}${formData.description ? ' — ' + formData.description : ''}`);
+          formPayload.append('severity',    formData.severity);
 
-      // Add to community danger zones
-      addDangerZone({
-        id,
+          const res = await fetch(`${API_URL}/report/create`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}` },
+            body: formPayload,
+          });
+
+          if (res.ok) {
+            const json = await res.json();
+            backendId = String(json.report_id);
+          } else {
+            console.warn('[Report] Backend save failed:', res.status);
+          }
+        }
+      } catch (apiErr) {
+        // Backend unreachable — still save locally so user doesn't lose their report
+        console.warn('[Report] Backend unreachable, saving locally only:', apiErr);
+      }
+
+      // ── 2. Add to Firestore (shared with ALL users in real-time) ────────────────
+      await addDangerZone({
         latitude,
         longitude,
-        radius: 300,
-        severity: formData.severity,
-        reason: finalReason,
-        reports: 1,
+        radius:    300,
+        severity:  formData.severity,
+        reason:    finalReason,
+        reports:   1,
       });
 
-      // Persist to local storage so user can see it
+      // ── 3. Save to localStorage (My Reports history) ────────────────────────
+      const localId = backendId ?? `local_${Date.now()}`;
       const newReport: StoredReport = {
-        id,
-        reason: finalReason,
+        id:          localId,
+        reason:      finalReason,
         description: formData.description,
-        severity: formData.severity,
+        severity:    formData.severity,
         latitude,
         longitude,
         submittedAt: new Date().toISOString(),
@@ -132,7 +174,8 @@ export default function ReportPage() {
       setFormData({ reason: '', customReason: '', description: '', severity: 'medium' });
       setSubmitted(true);
       setTimeout(() => setSubmitted(false), 3000);
-      toast.success('Report submitted! Your report is now visible on the map.');
+
+      toast.success('✅ Report submitted! Visible to all users on the map.');
     } catch (err) {
       console.error('Report submission failed:', err);
       toast.error('Failed to submit report. Please try again.');
@@ -141,16 +184,33 @@ export default function ReportPage() {
     }
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
+    // Remove from local state & cache immediately
     const updated = myReports.filter((r) => r.id !== id);
     saveReports(updated);
+
+    // Try to delete from backend if it's a real backend ID (not local_xxx)
+    if (!id.startsWith('local_')) {
+      try {
+        const token = await getFirebaseToken();
+        if (token) {
+          await fetch(`${API_URL}/report/${id}`, {
+            method: 'DELETE',
+            headers: { Authorization: `Bearer ${token}` },
+          });
+        }
+      } catch {
+        // silent — already removed locally
+      }
+    }
+
     toast.success('Report removed');
   };
 
   const selectedSeverityStyle = SEVERITY_STYLES[formData.severity];
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="bg-background">
       <div className="page-container">
 
         {/* ── Page header ── */}

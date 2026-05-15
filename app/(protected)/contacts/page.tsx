@@ -76,7 +76,7 @@ export default function ContactsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="bg-background">
       <div className="page-container">
 
         {/* ── Header ── */}

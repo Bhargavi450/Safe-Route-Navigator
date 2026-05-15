@@ -24,8 +24,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  viewportFit: 'cover', // fills notch / home-indicator area on iOS
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#f8f9fc' },
     { media: '(prefers-color-scheme: dark)',  color: '#0D1B2A' },

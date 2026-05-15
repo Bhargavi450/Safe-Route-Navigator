@@ -32,9 +32,19 @@ export default function ProtectedLayout({ children }: { children: React.ReactNod
 
   return (
     <LocationProvider>
-      <div className="min-h-screen bg-background flex flex-col">
+      {/* CRITICAL: h-dvh + overflow-hidden makes flex-1 + overflow-y-auto actually scroll */}
+      <div className="bg-background flex flex-col overflow-hidden" style={{ height: '100dvh' }}>
         <Navbar />
-        <main className="flex-1 overflow-y-auto pb-20 md:pb-4">{children}</main>
+        <main
+          className="flex-1 overflow-y-auto pb-[4.5rem] md:pb-0"
+          style={{
+            WebkitOverflowScrolling: 'touch',
+            overscrollBehavior: 'contain',
+            paddingBottom: undefined, /* handled by Tailwind responsive class above */
+          }}
+        >
+          {children}
+        </main>
         <BottomNav />
       </div>
     </LocationProvider>

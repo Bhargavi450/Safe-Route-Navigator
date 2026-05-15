@@ -1,7 +1,7 @@
 'use client';
 
-import { useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRef, useState, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import MapView from '@/components/features/MapView';
 import SOSButton from '@/components/features/SosButton';
 import {
@@ -25,7 +25,8 @@ const scoreLabel = (s: number) =>
   s > 70 ? 'Safe' : s > 40 ? 'Caution' : 'Danger';
 
 export default function DashboardPage() {
-  const router = useRouter();
+  const router        = useRouter();
+  const searchParams   = useSearchParams();
   const [destination, setDestination]           = useState('');
   const [routePreference, setRoutePreference]   = useState<'safest' | 'shortest'>('safest');
   const [isNavigating, setIsNavigating]         = useState(false);
@@ -36,6 +37,20 @@ export default function DashboardPage() {
   const [distanceToTurn, setDistanceToTurn]     = useState('');
   const [followUser, setFollowUser]             = useState(true);
   const locateMeHandlerRef = useRef<(() => void) | null>(null);
+
+  // Auto-start navigation if coming from Routes page with query params
+  useEffect(() => {
+    const dest = searchParams.get('destination');
+    const pref = searchParams.get('routePreference') as 'safest' | 'shortest' | null;
+    if (dest) {
+      setDestination(dest);
+      if (pref === 'shortest' || pref === 'safest') setRoutePreference(pref);
+      // Small delay so MapView mounts before navigation starts
+      const t = setTimeout(() => startNav(dest), 600);
+      return () => clearTimeout(t);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleRouteCalculated = (route: any) => {
     if (typeof route.safetyScore === 'number') setSafetyScore(route.safetyScore);
@@ -77,7 +92,7 @@ export default function DashboardPage() {
     destination === 'nearest police station' || destination === 'nearest hospital';
 
   return (
-    <div className="relative w-full h-[calc(100vh-3.5rem)] overflow-hidden bg-zinc-900">
+    <div className="relative w-full bg-zinc-900 overflow-hidden" style={{ height: '100%' }}>
 
       {/* ── Full-screen map ── */}
       <MapView
@@ -101,8 +116,7 @@ export default function DashboardPage() {
       ══════════════════════════════════════════════════════════════ */}
       {!isNavigating && (
         <div
-          className="absolute top-3 left-1/2 -translate-x-1/2 z-[800]
-                     w-[92%] max-w-xl"
+          className="absolute top-3 left-1/2 -translate-x-1/2 z-[800] w-[92%] max-w-xl"
           style={{ filter: 'drop-shadow(0 4px 24px rgba(0,0,0,0.25))' }}
         >
           {/* Glass card */}
@@ -195,7 +209,7 @@ export default function DashboardPage() {
       ══════════════════════════════════════════════════════════════ */}
       {isNavigating && (
         <div
-          className="absolute top-3 left-1/2 -translate-x-1/2 z-[900] w-[90%] max-w-sm"
+          className="absolute top-3 left-1/2 -translate-x-1/2 z-[900] w-[94%] max-w-md"
           style={{ filter: 'drop-shadow(0 4px 20px rgba(0,0,0,0.3))' }}
         >
           {turnInstruction ? (
@@ -247,8 +261,12 @@ export default function DashboardPage() {
       ══════════════════════════════════════════════════════════════ */}
       {isNavigating && (
         <div
-          className="absolute bottom-6 left-3 z-[800] w-48"
-          style={{ filter: 'drop-shadow(0 4px 20px rgba(0,0,0,0.3))' }}
+          className="absolute z-[800] left-3"
+          style={{
+            bottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))',
+            width: 'min(12rem, 42vw)',
+            filter: 'drop-shadow(0 4px 20px rgba(0,0,0,0.3))',
+          }}
         >
           <div
             className="rounded-2xl border border-white/15 p-3 flex flex-col gap-2"
@@ -306,11 +324,11 @@ export default function DashboardPage() {
       ══════════════════════════════════════════════════════════════ */}
       {isEmergencyDest && isNavigating && actualDestinationName && (
         <div
-          className="absolute z-[850] hidden md:block"
+          className="absolute z-[850]"
           style={{
             top: turnInstruction ? '90px' : '72px',
             left: '12px',
-            width: '240px',
+            width: 'min(15rem, 55vw)',
             filter: 'drop-shadow(0 4px 20px rgba(0,0,0,0.3))',
           }}
         >
@@ -348,7 +366,10 @@ export default function DashboardPage() {
       {/* ══════════════════════════════════════════════════════════════
           FLOATING ACTION BUTTONS  (right side)
       ══════════════════════════════════════════════════════════════ */}
-      <div className="absolute bottom-6 right-3 z-[900] flex flex-col gap-2.5">
+      <div
+        className="absolute right-3 z-[900] flex flex-col gap-2.5"
+        style={{ bottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}
+      >
 
         {/* Locate me */}
         <button
