@@ -6,7 +6,9 @@ export async function fetchOverpassData(overpassQuery: string) {
       method: 'POST',
       headers: { 
         'Content-Type': 'application/x-www-form-urlencoded',
-        'Accept': 'application/json'
+        'Accept': 'application/json',
+        'User-Agent': 'SafeRouteApp/1.0 (https://saferoute.vercel.app/)',
+        'Referer': 'https://saferoute.vercel.app/'
       },
       body: `data=${encodeURIComponent(overpassQuery)}`,
       cache: 'no-store'

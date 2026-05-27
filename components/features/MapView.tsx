@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useGeolocation } from '@/hooks/useGeolocation';
 import { useLocation } from '@/context/LocationContext';
 import { fetchOverpassData } from '@/app/actions/overpass';
+import { geocode } from '@/app/actions/geocode';
 interface MapViewProps {
   showDangerZones?: boolean;
   height?: string;
@@ -22,21 +23,6 @@ interface NavStep {
   location: [number, number]; // [lat, lng]
   instruction: string;
   distance: number; // meters to next step
-}
-
-// ── Geocoder via Nominatim (no API key) ─────────────────────────────────────
-async function geocode(query: string): Promise<{ lat: number; lng: number } | null> {
-  try {
-    const res = await fetch(
-      `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`,
-      { headers: { 'Accept-Language': 'en' } }
-    );
-    const data = await res.json();
-    if (data?.length > 0) return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
-    return null;
-  } catch {
-    return null;
-  }
 }
 
 // ── Overpass API for nearest amenity ─────────────────────────────────────────
