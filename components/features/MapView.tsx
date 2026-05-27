@@ -3,8 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useGeolocation } from '@/hooks/useGeolocation';
 import { useLocation } from '@/context/LocationContext';
-import { fetchOverpassData } from '@/app/actions/overpass';
-import { geocode } from '@/app/actions/geocode';
+
 interface MapViewProps {
   showDangerZones?: boolean;
   height?: string;
@@ -25,7 +24,44 @@ interface NavStep {
   distance: number; // meters to next step
 }
 
+// ── Geocoder via Nominatim (no API key) ─────────────────────────────────────
+async function geocode(query: string): Promise<{ lat: number; lng: number } | null> {
+  try {
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`,
+      { headers: { 'Accept-Language': 'en' } }
+    );
+    const data = await res.json();
+    if (data?.length > 0) return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 // ── Overpass API for nearest amenity ─────────────────────────────────────────
+async function fetchOverpassData(overpassQuery: string) {
+  try {
+    const res = await fetch('https://overpass-api.de/api/interpreter', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'Accept': 'application/json'
+      },
+      body: `data=${encodeURIComponent(overpassQuery)}`,
+    });
+    
+    if (!res.ok) {
+      console.error(`Overpass API error: ${res.status} ${res.statusText}`);
+      return null;
+    }
+    return await res.json();
+  } catch (e) {
+    console.error("Overpass API exception:", e);
+    return null;
+  }
+}
+
 async function fetchNearest(query: string, srcCoord: { lat: number; lng: number } | null): Promise<{ lat: number; lng: number } | null> {
   if (!srcCoord) return null;
   const isPolice = query.includes('police');
