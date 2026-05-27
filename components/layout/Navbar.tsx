@@ -15,14 +15,14 @@ import {
 import { ThemeToggle } from '@/components/theme-toggle';
 
 const NAV_LINKS = [
-  { label: 'Dashboard', href: '/dashboard', icon: Map      },
-  { label: 'Reports',   href: '/report',    icon: FileText },
-  { label: 'Contacts',  href: '/contacts',  icon: Users    },
-  { label: 'Profile',   href: '/about',     icon: User     },
+  { label: 'Dashboard', href: '/dashboard', icon: Map },
+  { label: 'Reports', href: '/report', icon: FileText },
+  { label: 'Contacts', href: '/contacts', icon: Users },
+  { label: 'Profile', href: '/about', icon: User },
 ];
 
 export default function Navbar() {
-  const router   = useRouter();
+  const router = useRouter();
   const pathname = usePathname();
   const { user, logout } = useAuth();
 
@@ -64,11 +64,10 @@ export default function Navbar() {
                   key={href}
                   onClick={() => router.push(href)}
                   style={{ minHeight: 'unset' }}
-                  className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
-                    active
+                  className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${active
                       ? 'bg-accent/10 text-accent font-semibold'
                       : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
-                  }`}
+                    }`}
                 >
                   {label}
                 </button>
@@ -141,7 +140,7 @@ export default function Navbar() {
                     pathname === href ||
                     (href !== '/dashboard' && pathname?.startsWith(href));
                   return (
-                  <DropdownMenuItem
+                    <DropdownMenuItem
                       key={href}
                       onSelect={() => router.push(href)}
                       className={cn(

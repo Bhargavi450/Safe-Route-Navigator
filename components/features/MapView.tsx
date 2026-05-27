@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useGeolocation } from '@/hooks/useGeolocation';
 import { useLocation } from '@/context/LocationContext';
-
+import { fetchOverpassData } from '@/app/actions/overpass';
 interface MapViewProps {
   showDangerZones?: boolean;
   height?: string;
@@ -64,19 +64,8 @@ out center;`
 out center;`;
 
   try {
-    const res = await fetch('https://overpass-api.de/api/interpreter', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: `data=${encodeURIComponent(overpassQuery)}`
-    });
-    
-    const text = await res.text();
-    if (!text.trim().startsWith('{')) {
-      console.warn("Overpass API returned non-JSON response:", text.substring(0, 200));
-      return null;
-    }
-
-    const data = JSON.parse(text);
+    const data = await fetchOverpassData(overpassQuery);
+    if (!data) return null;
     if (data?.elements?.length > 0) {
       let closest: { lat: number; lng: number; name?: string } | null = null;
       let minDst = Infinity;
